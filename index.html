@@ -448,6 +448,18 @@ section{position:relative;padding:92px 0;z-index:2}
 .ov-stats b{display:block;font-size:16px;color:#eafff4}
 .ov-stats span{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 
+
+@media(max-width:760px){
+  .stage{aspect-ratio:auto;height:min(76vh,540px);min-height:430px}
+  .stage-top{flex-direction:column;gap:8px;padding:10px}
+  .diet{min-width:0;width:100%}
+  .rna-wrap{margin-left:0;width:100%;min-width:0}
+  .overlay{padding:14px;align-items:flex-start;overflow:auto}
+  .ov-title{font-size:20px;margin:8px 0}
+  .ov-text{font-size:12.5px;margin-bottom:14px}
+  .ov-card .btn{width:100%}
+}
+
 /* footer */
 footer{padding:60px 0 46px;border-top:1px solid rgba(255,255,255,.07);margin-top:40px;position:relative;z-index:2}
 .foot-grid{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
@@ -1130,6 +1142,7 @@ footer{padding:60px 0 46px;border-top:1px solid rgba(255,255,255,.07);margin-top
         <div class="pill">Clock <b id="gTime">45</b> s</div>
         <div class="pill">Best <b id="gBest">0.0 kg</b></div>
         <div class="spacer"></div>
+        <button class="btn primary" id="gStartBtn" style="padding:7px 16px;font-size:12.5px">Start</button>
         <button class="icon-btn" id="gSound2" title="Sound on or off">♪</button>
         <button class="icon-btn" id="gRestart2" title="Restart">⟲</button>
       </div>
@@ -1831,6 +1844,7 @@ window.__SCP = { $, $$, Audio2, toast };
   }
 
   function level(){
+    if(W < 10) resize();
     const L = LEVELS[G.level];
     $('#dietWho').textContent = L.org;
     $('#dietWant').textContent = 'eats ' + L.eats.map(k=>FOODS[k].label).join(' + ');
@@ -2053,7 +2067,7 @@ window.__SCP = { $, $$, Audio2, toast };
       + '<button class="btn primary" id="gPlay">Start eating →</button></div>';
     $('#gOverlay').classList.add('show');
     $('#gPlay').onclick = ()=>{ level(); };
-    G.level = 0; G.mass = 5; G.rna = 0; G.t = 0; G.items = [];
+    G.level = 0; G.mass = 0; G.rna = 0; G.t = 0; G.items = [];
     $('#dietWho').textContent = LEVELS[0].org;
     $('#dietWant').textContent = 'eats ' + LEVELS[0].eats.map(k=>FOODS[k].label).join(' + ');
     setHud();
@@ -2086,11 +2100,33 @@ window.__SCP = { $, $$, Audio2, toast };
     if(['ArrowDown','s','S'].includes(e.key)) G.keys.down=0;
   });
 
+  function drawIdle(){
+    if(G.running) return;
+    resize();
+    if(W < 10) return;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(124,255,178,.05)'; ctx.lineWidth=1;
+    for(let x=0;x<W;x+=46){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y=0;y<H;y+=46){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    const t = performance.now();
+    G.player.x = W/2; G.player.y = H/2; G.player.r = 22;
+    const demo = [{x:W*0.24,y:H*0.3,type:'molasses',kind:'food',r:13,spin:1},
+                  {x:W*0.76,y:H*0.34,type:'whey',kind:'food',r:13,spin:2},
+                  {x:W*0.34,y:H*0.72,type:'methanol',kind:'food',r:13,spin:3},
+                  {x:W*0.7,y:H*0.7,type:'phage',kind:'hazard',r:15,spin:4}];
+    demo.forEach(d=>{ if(d.kind==='food') drawFood(d,t); else drawHazard(d,t); });
+    drawPlayer(t);
+  }
+  window.addEventListener('load', drawIdle);
+  setTimeout(drawIdle, 60);
+
+  $('#gStartBtn').onclick = ()=>{ if(!G.running){ if(G.over && !G.started){ G.started = true; } $('#gOverlay').classList.remove('show'); level(); } };
+  stage.addEventListener('click', (e)=>{ if(e.target === cv && !G.running){ $('#gStartBtn').click(); } });
   $('#gRestart2').onclick = ()=>{ reset(); Audio2.click(); };
   $('#gSound2').onclick = function(){ const on=Audio2.toggle(); this.classList.toggle('on',on); this.textContent = on?'♪':'♪̸'; };
   $('#gSound2').classList.add('on');
 
-  resize(); reset();
+  resize(); reset(); drawIdle();
   window.addEventListener('resize', ()=>{ resize(); if(!G.running){ /* keep positions */ } });
 })();
 </script>
